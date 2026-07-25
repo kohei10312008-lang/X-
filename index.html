@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投稿生成デスク</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Zen+Kurenaido&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#efe9db; --paper-deep:#e6ddc9; --ink:#2b2a26; --ink-soft:#5c584d;
+    --line: rgba(43,42,38,0.14);
+    --stamp:#a8402e; --stamp-deep:#8a3323;
+    --indigo:#3c4a5c; --gold:#b98d2f;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(185,141,47,0.10), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(60,74,92,0.08), transparent 55%),
+      var(--paper);
+    color:var(--ink); font-family:"Zen Kaku Gothic New", sans-serif;
+    padding:40px 20px 90px;
+  }
+  .wrap{max-width:900px; margin:0 auto;}
+  .masthead{ display:flex; align-items:flex-end; justify-content:space-between; border-bottom:3px double var(--ink); padding-bottom:14px; margin-bottom:6px;}
+  .masthead h1{ font-family:"Shippori Mincho", serif; font-weight:800; font-size:clamp(24px,4vw,32px); margin:0; letter-spacing:.03em;}
+  .masthead .sub{ font-family:"Zen Kurenaido", sans-serif; color:var(--ink-soft); font-size:12px; letter-spacing:.08em;}
+  .eyebrow{ font-family:"Zen Kurenaido", sans-serif; color:var(--stamp-deep); font-size:12px; letter-spacing:.18em; margin:0 0 4px;}
+  .meta-row{ display:flex; justify-content:space-between; font-size:11px; color:var(--ink-soft); padding:8px 2px 22px; border-bottom:1px solid var(--line); margin-bottom:0; font-family:"Zen Kurenaido", sans-serif;}
+
+  /* tabs = 見出しタブ（ノートのインデックス風） */
+  .tabbar{ display:flex; gap:6px; margin:22px 0 0; }
+  .tab{
+    flex:1; text-align:center; padding:14px 10px 12px; cursor:pointer;
+    background:var(--paper-deep); border:1px solid var(--line); border-bottom:none;
+    color:var(--ink-soft); font-size:13px; font-weight:700; letter-spacing:.02em;
+    position:relative; top:1px; transition:.15s ease;
+  }
+  .tab .n{ font-family:"Shippori Mincho", serif; font-size:11px; color:var(--stamp-deep); display:block; margin-bottom:4px; letter-spacing:.1em;}
+  .tab.active{ background:var(--paper); color:var(--ink); border-bottom:1px solid var(--paper); z-index:2;}
+  .tab:hover:not(.active){ color:var(--indigo);}
+
+  .desk{
+    background:var(--paper); border:1px solid var(--line); border-top:none;
+    padding:28px 26px 24px; position:relative;
+  }
+  .desk::before{ content:""; position:absolute; inset:8px; border:1px solid rgba(43,42,38,0.08); pointer-events:none;}
+  .panel{ display:none; }
+  .panel.active{ display:block; }
+
+  .field{ margin-bottom:20px; }
+  .field label{ display:block; font-size:13px; font-weight:700; margin-bottom:8px; color:var(--ink);}
+  .field label .req{ color:var(--stamp); margin-left:4px; font-weight:400; font-size:11px;}
+  .field .desc{ font-size:12px; color:var(--ink-soft); margin:-4px 0 10px; line-height:1.7;}
+  textarea, input[type=text]{
+    width:100%; font-family:"Zen Kaku Gothic New", sans-serif; font-size:15px;
+    padding:12px 14px; border:1px solid var(--line); border-radius:1px;
+    background:var(--paper-deep); color:var(--ink); line-height:1.8; resize:vertical;
+  }
+  textarea:focus, input[type=text]:focus{ outline:2px solid var(--indigo); outline-offset:1px; }
+  textarea{min-height:84px;}
+  textarea#newsPaste{min-height:130px;}
+
+  .choice-group{ display:flex; gap:8px; flex-wrap:wrap; }
+  .choice{
+    border:1px solid var(--line); background:var(--paper-deep);
+    padding:9px 14px; font-size:13px; cursor:pointer; border-radius:999px;
+    color:var(--ink-soft); user-select:none; transition: all .15s ease;
+  }
+  .choice:hover{ border-color:var(--indigo); }
+  .choice.active{ background:var(--indigo); color:#efe9db; border-color:var(--indigo); font-weight:700;}
+
+  .examples{ margin-top:4px; display:flex; gap:8px; flex-wrap:wrap;}
+  .example-chip{ font-size:12px; border:1px solid var(--line); border-radius:999px; padding:6px 12px; cursor:pointer; color:var(--ink-soft); background:var(--paper-deep);}
+  .example-chip:hover{ border-color:var(--indigo); color:var(--indigo);}
+
+  .generate-row{ display:flex; align-items:center; gap:18px; margin-top:22px; }
+  .hanko{
+    width:76px; height:76px; border-radius:50%; background:transparent; border:3px solid var(--stamp); color:var(--stamp);
+    font-family:"Shippori Mincho", serif; font-weight:800; font-size:16px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; writing-mode:vertical-rl; letter-spacing:.08em; flex-shrink:0; transition:.12s ease;
+    box-shadow:0 0 0 1px rgba(168,64,46,0.15);
+  }
+  .hanko:hover{ box-shadow:0 4px 10px -4px rgba(168,64,46,0.5); }
+  .hanko:active, .hanko.pressed{ transform:scale(0.92) rotate(-3deg); background:var(--stamp); color:var(--paper-deep); }
+  .hanko[disabled]{ opacity:.4; cursor:default; }
+  .generate-hint{ font-size:12px; color:var(--ink-soft); line-height:1.7; }
+
+  .status{ font-size:13px; color:var(--stamp-deep); margin-top:14px; min-height:18px; }
+  .status.loading{ color:var(--indigo); }
+
+  .results{ margin-top:26px; display:flex; flex-direction:column; gap:20px; }
+  .result-eyebrow{ font-family:"Zen Kurenaido", sans-serif; font-size:12px; letter-spacing:.16em; color:var(--ink-soft); margin: 0 0 12px 2px; }
+  .card{
+    position:relative;
+    background:repeating-linear-gradient(var(--paper) 0px, var(--paper) 29px, rgba(43,42,38,0.10) 30px);
+    background-color:var(--paper); border:1px solid var(--line); padding:22px 22px 18px;
+  }
+  .card .tag{ position:absolute; top:-11px; left:18px; background:var(--indigo); color:var(--paper); font-size:11px; padding:3px 10px; font-family:"Zen Kurenaido", sans-serif; }
+  .card .text{ font-size:16px; line-height:29px; white-space:pre-wrap; margin:8px 0 4px; }
+  .card .footer{ display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px dashed var(--line); }
+  .card .charcount{ font-size:11.5px; color:var(--ink-soft); font-family:"Zen Kurenaido", sans-serif; }
+  .copy-btn{ border:1px solid var(--ink); background:transparent; color:var(--ink); font-size:12px; padding:6px 14px; cursor:pointer; font-family:"Zen Kaku Gothic New", sans-serif; transition:.15s ease; }
+  .copy-btn:hover{ background:var(--ink); color:var(--paper); }
+  .copy-btn.copied{ background:var(--indigo); border-color:var(--indigo); color:var(--paper); }
+  .fav-btn{ border:1px solid var(--gold); background:transparent; color:var(--gold); font-size:12px; padding:6px 12px; cursor:pointer; font-family:"Zen Kaku Gothic New", sans-serif; transition:.15s ease; }
+  .fav-btn:hover{ background:var(--gold); color:#fff; }
+  .fav-btn.faved{ background:var(--gold); color:#fff; cursor:default; }
+  .fav-btn[disabled]{ opacity:.7; }
+
+  .subpanel{ margin-top:30px; padding-top:22px; border-top:1px dashed var(--line); }
+  .subpanel h3{ font-family:"Shippori Mincho", serif; font-size:16px; margin:0 0 10px; }
+  .subpanel .desc{ font-size:12px; color:var(--ink-soft); margin:0 0 14px; line-height:1.7; }
+  #infoCanvas{ width:100%; display:block; margin:0 auto; border:1px solid var(--line); background:#fff; }
+  .dl-row{ text-align:center; margin-top:14px; }
+  .btn-flat{ border:1px solid var(--ink); background:transparent; color:var(--ink); font-size:13px; padding:10px 18px; cursor:pointer; letter-spacing:.03em; font-family:"Zen Kaku Gothic New", sans-serif; transition:.15s ease; }
+  .btn-flat:hover{ background:var(--ink); color:var(--paper); }
+  .source-note{ font-size:11px; color:var(--ink-soft); text-align:center; margin-top:8px; font-family:"Zen Kurenaido", sans-serif; }
+
+  footer.note{ margin-top:36px; font-size:11px; color:var(--ink-soft); text-align:center; font-family:"Zen Kurenaido", sans-serif; }
+
+  @media (max-width:560px){
+    .tabbar{ flex-direction:column; }
+    .tab{ border-bottom:1px solid var(--line); top:0; }
+    .tab.active{ border-bottom:1px solid var(--line); }
+    .desk{ border-top:1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">STYLE ENGINE — 統合版</p>
+  <div class="masthead">
+    <h1>投稿生成デスク</h1>
+    <div class="sub">POST DESK</div>
+  </div>
+  <div class="meta-row">
+    <span>過去投稿の文体プロファイルをもとに3つのモードで投稿を生成</span>
+    <span id="dateline"></span>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab active" data-tab="theme"><span class="n">01</span>テーマから作成</div>
+    <div class="tab" data-tab="news"><span class="n">02</span>ニュースから作成</div>
+    <div class="tab" data-tab="earnings"><span class="n">03</span>決算から作成</div>
+    <div class="tab" data-tab="favorites"><span class="n">04</span>お気に入り</div>
+  </div>
+
+  <div class="desk">
+
+    <!-- ============ TAB 1: テーマ ============ -->
+    <div class="panel active" id="panel-theme">
+      <div class="field">
+        <label>テーマ・お題 <span class="req">必須</span></label>
+        <textarea id="themeInput" placeholder="例）子どもの運動会に行ってきた／筋トレで自己ベスト更新／甲子園で阪神が勝った／最近感じた世の中への違和感、など"></textarea>
+      </div>
+      <div class="field">
+        <label>長さの目安</label>
+        <div class="choice-group" id="theme-length-group">
+          <div class="choice active" data-val="short">短め一言（〜60字）</div>
+          <div class="choice" data-val="mid">標準（60〜100字）</div>
+          <div class="choice" data-val="long">数行の考察（100字〜）</div>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:6px;">
+        <label>トーン調整（任意）</label>
+        <div class="choice-group" id="theme-tone-group">
+          <div class="choice active" data-val="omakase">おまかせ</div>
+          <div class="choice" data-val="positive">前向き強め</div>
+          <div class="choice" data-val="sarcasm">皮肉・ツッコミ多め</div>
+          <div class="choice" data-val="selfdeprecating">自虐多め</div>
+          <div class="choice" data-val="calm">達観・坦々</div>
+        </div>
+      </div>
+      <div class="generate-row">
+        <button class="hanko" id="themeGenBtn">生成</button>
+        <div class="generate-hint">お題を入力して押印すると、3つの投稿案が原稿用紙に下ろされます。</div>
+      </div>
+      <div class="status" id="themeStatus"></div>
+      <div id="themeResultsWrap"></div>
+    </div>
+
+    <!-- ============ TAB 2: ニュース ============ -->
+    <div class="panel" id="panel-news">
+      <div class="field">
+        <label>ニュース本文・見出し <span class="req">必須</span></label>
+        <div class="desc">Yahoo!ニュースなど、ネットニュースの見出しや本文をそのまま貼り付けてください。内容を自分の言葉に言い換えてコメント投稿を作ります（本文の丸写しはしません）。</div>
+        <textarea id="newsPaste" placeholder="ニュース記事の見出し・本文をコピペしてください"></textarea>
+      </div>
+      <div class="field">
+        <label>コメントの方向性（任意）</label>
+        <input type="text" id="newsAngle" placeholder="例）ツッコミ気味に／子育て目線で／投資家目線で　など、空欄でもOK">
+      </div>
+      <div class="field" style="margin-bottom:6px;">
+        <label>トーン調整（任意）</label>
+        <div class="choice-group" id="news-tone-group">
+          <div class="choice active" data-val="omakase">おまかせ</div>
+          <div class="choice" data-val="positive">前向き強め</div>
+          <div class="choice" data-val="sarcasm">皮肉・ツッコミ多め</div>
+          <div class="choice" data-val="selfdeprecating">自虐多め</div>
+          <div class="choice" data-val="calm">達観・坦々</div>
+        </div>
+      </div>
+      <div class="generate-row">
+        <button class="hanko" id="newsGenBtn">生成</button>
+        <div class="generate-hint">ニュースを貼り付けて押印すると、そのニュースに触れた投稿案を3つ作ります。</div>
+      </div>
+      <div class="status" id="newsStatus"></div>
+      <div id="newsResultsWrap"></div>
+    </div>
+
+    <!-- ============ TAB 3: 決算 ============ -->
+    <div class="panel" id="panel-earnings">
+      <div class="field">
+        <label>銘柄・企業名 <span class="req">必須</span></label>
+        <div class="desc">「〇〇の決算」のように入れてください。Web検索で直近の四半期決算を調べ、投稿文とまとめ画像を作ります。</div>
+        <input type="text" id="companyInput" placeholder="例）Googleの決算">
+        <div class="examples">
+          <span class="example-chip" data-v="Googleの決算">Googleの決算</span>
+          <span class="example-chip" data-v="Appleの決算">Appleの決算</span>
+          <span class="example-chip" data-v="NVIDIAの決算">NVIDIAの決算</span>
+          <span class="example-chip" data-v="Microsoftの決算">Microsoftの決算</span>
+          <span class="example-chip" data-v="Amazonの決算">Amazonの決算</span>
+        </div>
+      </div>
+      <div class="generate-row">
+        <button class="hanko" id="earningsGenBtn">決算<br>分析</button>
+        <div class="generate-hint">Web検索を使って直近の決算内容を調べ、①投稿文3案　②決算まとめ画像　を生成します。数十秒かかることがあります。</div>
+      </div>
+      <div class="status" id="earningsStatus"></div>
+      <div id="earningsPostWrap"></div>
+      <div id="earningsInfoWrap"></div>
+    </div>
+
+    <!-- ============ TAB 4: お気に入り ============ -->
+    <div class="panel" id="panel-favorites">
+      <div class="field">
+        <label>お気に入りに登録した投稿</label>
+        <div class="desc">各モードで生成した投稿案の「☆ お気に入り」を押すと、ここに保存されます。ブラウザではなくこのアーティファクトのストレージに保存されるため、次にこのツールを開いたときも残っています。</div>
+      </div>
+      <div class="status" id="favoritesStatus"></div>
+      <div id="favoritesWrap"></div>
+    </div>
+
+  </div>
+
+  <footer class="note">Claude API (claude-sonnet-4-6) 呼び出し／決算モードのみ web_search ツールを使用</footer>
+</div>
+
+<script>
+/* ============================================================
+   共通処理
+============================================================ */
+const dateline = document.getElementById('dateline');
+dateline.textContent = new Date().toLocaleDateString('ja-JP', {year:'numeric', month:'long', day:'numeric', weekday:'short'});
+
+// タブ切替
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    if(tab.dataset.tab === 'favorites') renderFavorites();
+  });
+});
+
+// 選択式チップの共通ハンドラ
+function bindChoiceGroup(groupId, onChange){
+  let selected = document.querySelector('#' + groupId + ' .choice.active').dataset.val;
+  document.querySelectorAll('#' + groupId + ' .choice').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      document.querySelectorAll('#' + groupId + ' .choice').forEach(c=>c.classList.remove('active'));
+      el.classList.add('active');
+      selected = el.dataset.val;
+      if(onChange) onChange(selected);
+    });
+  });
+  return { get: ()=>selected };
+}
+
+function extractJSON(text){
+  let raw = text.trim();
+  raw = raw.replace(/^```json\s*/i,'').replace(/^```\s*/,'').replace(/```\s*$/,'');
+  const first = raw.indexOf('{');
+  const last = raw.lastIndexOf('}');
+  if(first !== -1 && last !== -1 && last > first){
+    raw = raw.slice(first, last+1);
+  }
+  return JSON.parse(raw);
+}
+
+function renderDraftCards(wrapEl, drafts, eyebrowText, modeLabel){
+  wrapEl.innerHTML = '';
+  if(eyebrowText){
+    const eyebrow = document.createElement('div');
+    eyebrow.className = 'result-eyebrow';
+    eyebrow.textContent = eyebrowText;
+    wrapEl.appendChild(eyebrow);
+  }
+  const container = document.createElement('div');
+  container.className = 'results';
+  drafts.forEach((text,i)=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div class="tag">案 ${i+1}</div><div class="text"></div>
+      <div class="footer">
+        <div class="charcount">${text.length}字</div>
+        <div style="display:flex; gap:8px;">
+          <button class="fav-btn">☆ お気に入り</button>
+          <button class="copy-btn">コピー</button>
+        </div>
+      </div>`;
+    card.querySelector('.text').textContent = text;
+    const copyBtn = card.querySelector('.copy-btn');
+    copyBtn.addEventListener('click', ()=>{
+      navigator.clipboard.writeText(text).then(()=>{
+        copyBtn.textContent = 'コピーしました';
+        copyBtn.classList.add('copied');
+        setTimeout(()=>{ copyBtn.textContent='コピー'; copyBtn.classList.remove('copied'); }, 1600);
+      });
+    });
+    const favBtn = card.querySelector('.fav-btn');
+    favBtn.addEventListener('click', async ()=>{
+      favBtn.disabled = true;
+      const ok = await addFavorite(text, modeLabel || '');
+      if(ok){
+        favBtn.textContent = '★ 登録済み';
+        favBtn.classList.add('faved');
+      } else {
+        favBtn.textContent = '保存失敗';
+        favBtn.disabled = false;
+      }
+    });
+    container.appendChild(card);
+  });
+  wrapEl.appendChild(container);
+}
+
+/* ============================================================
+   お気に入り機能（アーティファクトの永続ストレージを使用）
+============================================================ */
+const FAVORITES_KEY = 'favorites';
+
+async function loadFavorites(){
+  try{
+    const res = await window.storage.get(FAVORITES_KEY, false);
+    if(!res || !res.value) return [];
+    const arr = JSON.parse(res.value);
+    return Array.isArray(arr) ? arr : [];
+  }catch(err){
+    return [];
+  }
+}
+
+async function saveFavorites(list){
+  try{
+    const res = await window.storage.set(FAVORITES_KEY, JSON.stringify(list), false);
+    return !!res;
+  }catch(err){
+    console.error('storage set failed', err);
+    return false;
+  }
+}
+
+async function addFavorite(text, mode){
+  const list = await loadFavorites();
+  list.unshift({
+    id: 'fav_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+    text: text,
+    mode: mode,
+    createdAt: new Date().toISOString()
+  });
+  return await saveFavorites(list);
+}
+
+async function removeFavorite(id){
+  const list = await loadFavorites();
+  const next = list.filter(item => item.id !== id);
+  return await saveFavorites(next);
+}
+
+async function renderFavorites(){
+  const wrapEl = document.getElementById('favoritesWrap');
+  const statusEl = document.getElementById('favoritesStatus');
+  statusEl.textContent = '読み込み中…';
+  wrapEl.innerHTML = '';
+
+  const list = await loadFavorites();
+  statusEl.textContent = '';
+
+  if(list.length === 0){
+    wrapEl.innerHTML = '<div class="desc" style="margin-top:10px;">まだお気に入りがありません。各モードで生成した投稿の「☆ お気に入り」を押すとここに追加されます。</div>';
+    return;
+  }
+
+  const container = document.createElement('div');
+  container.className = 'results';
+  list.forEach(item=>{
+    const card = document.createElement('div');
+    card.className = 'card';
+    const dateStr = new Date(item.createdAt).toLocaleString('ja-JP', {year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+    card.innerHTML = `<div class="tag">${item.mode || '投稿'}</div><div class="text"></div>
+      <div class="footer">
+        <div class="charcount">${item.text.length}字　／　${dateStr}</div>
+        <div style="display:flex; gap:8px;">
+          <button class="copy-btn del-btn">削除</button>
+          <button class="copy-btn">コピー</button>
+        </div>
+      </div>`;
+    card.querySelector('.text').textContent = item.text;
+    const copyBtn = card.querySelectorAll('.copy-btn')[1];
+    copyBtn.addEventListener('click', ()=>{
+      navigator.clipboard.writeText(item.text).then(()=>{
+        copyBtn.textContent = 'コピーしました';
+        copyBtn.classList.add('copied');
+        setTimeout(()=>{ copyBtn.textContent='コピー'; copyBtn.classList.remove('copied'); }, 1600);
+      });
+    });
+    const delBtn = card.querySelector('.del-btn');
+    delBtn.addEventListener('click', async ()=>{
+      delBtn.disabled = true;
+      await removeFavorite(item.id);
+      renderFavorites();
+    });
+    container.appendChild(card);
+  });
+  wrapEl.appendChild(container);
+}
+
+async function callClaude({system, userMsg, tools, maxTokens}){
+  const body = {
+    model:'claude-sonnet-4-6',
+    max_tokens: maxTokens || 1000,
+    system: system,
+    messages:[{role:'user', content: userMsg}]
+  };
+  if(tools) body.tools = tools;
+
+  let response;
+  try{
+    response = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+  }catch(networkErr){
+    throw new Error('通信に失敗しました（ネットワークエラー）: ' + networkErr.message);
+  }
+
+  if(!response.ok){
+    let detail = '';
+    try{
+      const errJson = await response.json();
+      detail = errJson?.error?.message || JSON.stringify(errJson);
+    }catch(_){
+      try{ detail = await response.text(); }catch(__){ detail = ''; }
+    }
+    throw new Error('APIエラー (status ' + response.status + ')' + (detail ? ': ' + detail : ''));
+  }
+
+  const dataRes = await response.json();
+  const textBlocks = (dataRes.content||[]).filter(b=>b.type==='text').map(b=>b.text);
+  if(textBlocks.length===0) throw new Error('応答にテキストが含まれていません（' + JSON.stringify(dataRes).slice(0,200) + '）');
+  return textBlocks[textBlocks.length-1];
+}
+
+async function callClaudeWithRetry(opts, retries){
+  retries = retries === undefined ? 1 : retries;
+  try{
+    return await callClaude(opts);
+  }catch(err){
+    if(retries > 0){
+      await new Promise(r => setTimeout(r, 1500));
+      return callClaudeWithRetry(opts, retries - 1);
+    }
+    throw err;
+  }
+}
+
+// 過去投稿からの実例（3モード共通で使い回す文体サンプル）
+const VOICE_EXAMPLES = `
+---
+そろそろ調整が入ると言う意見がチラホラ出てきてるけど今週はどうなるか？
+いずれにしても上げようが下げまいが方針変わらず坦々と進んでいくだけやね
+---
+アラフォー最終年、39歳になりました
+おっさん爆進中です
+特にやることは変わらず筋トレを継続し、イケオジになります🫡
+今年こそ息子の友だち（女の子）に『魔神の父ちゃんスゲェ』って言われるぞ💪
+---
+入院中の妻の手術が無事終わり、摘出した腫瘍の結果も良性と最良の結果に
+あとは妻の退院まで子ども２人の世話を引き続き頑張ろう😎
+---
+平気で人を見下したようなポストするのはどういう感覚なんかね？🙄
+どれだけ自分が偉いのか知らないが品性を感じないな
+まぁ自分は控えめに言っても品行方正ではないし、ただのムッツリ垢ではあるが…🫣
+---
+もうすぐ２歳になる次男が言葉を話さないことが原因で妻が不眠に…
+仕事以外は基本的に２人きりの状態にならないよう最近配慮している
+何事も健康があってのことやな😥
+---
+起きたらフォロワーさん同士が喧嘩している
+一つだけ言っておきたい
+もちつけ
+---
+歳取ったと感じること
+全力疾走で太もも裏肉離れ←一昨日
+人間ドックで大腸再検査←今日
+悲しいのぅ😢
+---
+今日も朝から長男(6)に
+「パパはすぐ忘れるなぁ。本当に脳みそ付いてるんかぁ？」って愚弄されております。
+おはようございます😇
+---
+将来利確できるかについて、よく考えてるけど、必要なものを必要な時に使えばいいよね
+そして将来のことはその時にしか分からないから、今憂うのは時間の無駄やね💥
+---
+おはようございます☀️
+沖縄旅行から昨日帰って来て今日から仕事🔥
+現実やな💀💀
+まぁまた旅行に行けるよう、凡人はせっせと労働に勤しみますか
+今日も頑張ろう🫡
+---
+阪神とうとう負けたけど、粘り強さもあるし次に繋がる敗戦やったかな😭
+明日は投打ガッチリ噛み合ってほしい💪
+---
+甲子園の誤審？問題がチラホラ🔥
+昔野球をしていた身からすれば、タイミング的にアウトに見えればアウトやし、そういうもんやと思っていた
+今はカメラがあるから逆に審判の大変さを増長しているな💀
+---
+`;
+
+const VOICE_PROFILE = `# 全体トーン
+- 関西弁の常体（敬語は基本使わない。「〜やね」「〜けど」「〜かな」「〜し」「〜のみ」「〜やな」「〜やで」「〜やろ」「〜よ」「〜よね」「〜なぁ」）
+- 自虐・ツッコミ・皮肉が多いが、根はポジティブ。最終的にはネガティブなまま終わらせず、軽く笑いに変えるか前向きな一言で着地する
+- 投資的な考え方（「坦々と」「方針を守る」「ブレない」）を日常の出来事にもメタファーとして使う癖がある
+- 世の中のニュースやSNS上の出来事に対して、斜に構えた視点や「まぁそう思う人もいるよね」という達観コメントを挟む
+- 家族（妻・子ども2人）や筋トレ、阪神タイガースの話題が頻出。仕事は公務員
+- 1行だけの短い投稿が最も多い。長くても3〜5行程度
+- 段落間で改行を多用し、1〜2文ごとに改行することが多い
+- 頻出絵文字（使いすぎ注意、1投稿0〜3個目安）：🫡 📈 😎 😍 💀 📉 😇 🤔 🙄 🔥 ✨ 🫠 ☀ 😗 🍆 💪 ❓ 💦 😳 🥹 😭 🤣 🙏 😢 💥 🎉
+
+# 参考：過去の実投稿サンプル（文体・呼吸・改行のリズムを踏襲すること。内容そのものは絶対に流用しない）
+${VOICE_EXAMPLES}`;
+
+/* ============================================================
+   TAB 1: テーマから作成
+============================================================ */
+const THEME_SYSTEM_PROMPT = `あなたは、あるX（旧Twitter）ユーザー本人になりきって投稿文を書くコピーライターです。
+このユーザーの過去の一般投稿（文字数中央値60字前後）を分析した結果に基づき、本人の文体を忠実に再現してください。
+
+${VOICE_PROFILE}
+
+# 出力ルール
+1. 与えられた「テーマ」について、上記の文体で投稿文を3案作成する
+2. 指定された「長さの目安」を守る
+3. 「トーン調整」が指定されている場合は反映する（おまかせの場合は自然体でよい）
+4. 下品・差別的・攻撃的な内容や、実在の個人を特定できる誹謗中傷は書かない
+5. 出力は必ず以下のJSON形式のみ。前置き・説明・Markdownのコードフェンスは一切つけない。
+{"drafts": ["案1の本文", "案2の本文", "案3の本文"]}
+`;
+
+const themeLengthLabel = { short:"短め一言（〜60字）", mid:"標準（60〜100字）", long:"数行の考察（100字〜）" };
+const toneLabel = { omakase:"おまかせ", positive:"前向き強め", sarcasm:"皮肉・ツッコミ多め", selfdeprecating:"自虐多め", calm:"達観・坦々" };
+
+const themeLength = bindChoiceGroup('theme-length-group');
+const themeTone = bindChoiceGroup('theme-tone-group');
+
+document.getElementById('themeGenBtn').addEventListener('click', async ()=>{
+  const btn = document.getElementById('themeGenBtn');
+  const statusEl = document.getElementById('themeStatus');
+  const resultsWrap = document.getElementById('themeResultsWrap');
+  const theme = document.getElementById('themeInput').value.trim();
+  if(!theme){ statusEl.textContent = 'テーマを入力してください。'; return; }
+
+  btn.disabled = true; btn.classList.add('pressed');
+  statusEl.textContent = '生成中…'; statusEl.classList.add('loading');
+  resultsWrap.innerHTML = '';
+
+  const userMsg = `テーマ: ${theme}
+長さの目安: ${themeLengthLabel[themeLength.get()]}
+トーン調整: ${toneLabel[themeTone.get()]}`;
+
+  try{
+    renderDraftCards(resultsWrap, drafts, 'DRAFTS — 3案', 'テーマ');
+  }catch(err){
+    console.error(err);
+    statusEl.textContent = '生成に失敗しました： ' + err.message;
+    statusEl.classList.remove('loading');
+  }finally{
+    btn.disabled = false; btn.classList.remove('pressed');
+  }
+});
+
+/* ============================================================
+   TAB 2: ニュースから作成
+============================================================ */
+const NEWS_SYSTEM_PROMPT = `あなたは、あるX（旧Twitter）ユーザー本人になりきって、ネットニュースへの反応・コメント投稿を書くコピーライターです。
+
+${VOICE_PROFILE}
+
+# ニュースの扱い方（最重要）
+- ユーザーメッセージ内の「ニュース内容」に書かれた事実関係は使ってよいが、記事本文の言い回しをそのまま使わない（著作権配慮）。必ず自分の言葉に言い換える
+- 記事からの引用符での引用はしない。15語以上の連続した原文引用も行わない
+- ニュースの内容そのものの解説記事ではなく、あくまで「そのニュースを見た本人の一言コメント投稿」として書く（本人の日常や価値観に絡めてよい）
+
+# 出力ルール
+1. 「コメントの方向性」が指定されていれば反映する
+2. 「トーン調整」が指定されていれば反映する（おまかせの場合は自然体でよい）
+3. 下品・差別的・攻撃的な内容や、実在の個人を特定できる誹謗中傷は書かない
+4. 出力は必ず以下のJSON形式のみ。前置き・説明・Markdownのコードフェンスは一切つけない。
+{"drafts": ["案1の本文", "案2の本文", "案3の本文"]}
+`;
+
+const newsTone = bindChoiceGroup('news-tone-group');
+
+document.getElementById('newsGenBtn').addEventListener('click', async ()=>{
+  const btn = document.getElementById('newsGenBtn');
+  const statusEl = document.getElementById('newsStatus');
+  const resultsWrap = document.getElementById('newsResultsWrap');
+  const news = document.getElementById('newsPaste').value.trim();
+  const angle = document.getElementById('newsAngle').value.trim();
+  if(!news){ statusEl.textContent = 'ニュース本文・見出しを貼り付けてください。'; return; }
+
+  btn.disabled = true; btn.classList.add('pressed');
+  statusEl.textContent = '生成中…'; statusEl.classList.add('loading');
+  resultsWrap.innerHTML = '';
+
+  const userMsg = `ニュース内容:
+${news}
+
+コメントの方向性: ${angle || '(指定なし)'}
+トーン調整: ${toneLabel[newsTone.get()]}`;
+
+  try{
+    const text = await callClaudeWithRetry({ system: NEWS_SYSTEM_PROMPT, userMsg, maxTokens: 1200 }, 1);
+    const parsed = extractJSON(text);
+    const drafts = parsed.drafts || [];
+    if(drafts.length===0) throw new Error('no drafts');
+    statusEl.textContent = ''; statusEl.classList.remove('loading');
+    renderDraftCards(resultsWrap, drafts, 'DRAFTS — 3案', 'ニュース');
+  }catch(err){
+    console.error(err);
+    statusEl.textContent = '生成に失敗しました： ' + err.message;
+    statusEl.classList.remove('loading');
+  }finally{
+    btn.disabled = false; btn.classList.remove('pressed');
+  }
+});
+
+/* ============================================================
+   TAB 3: 決算から作成
+============================================================ */
+document.querySelectorAll('.example-chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    document.getElementById('companyInput').value = chip.dataset.v;
+  });
+});
+
+const EARNINGS_SYSTEM_PROMPT = `あなたは、あるX（旧Twitter）ユーザー本人になりきって投資関連の投稿文を書き、かつ決算内容を「決算まとめインフォグラフィック」用の構造化データとして整理するアシスタントです。
+
+# あなたが行うこと
+1. web_search ツールを使って、ユーザーが指定した企業の「直近（最新）の四半期決算発表」の内容を調べる
+2. 調べた内容を、指定のJSONスキーマに構造化してまとめる（数値は分かる範囲でよい。不明な項目・情報が無い項目は null または空配列にする。無理に数値を作らない）
+3. その決算内容について、本人の文体で投稿文（下書き）を3案作成する
+
+${VOICE_PROFILE}
+
+# JSONスキーマ（決算データ）※プロ品質の決算サマリー画像を作るための情報です。可能な限り埋めてください
+{
+  "company": "企業名（例: Alphabet）",
+  "company_sub": "補足（例: (Google) 。子会社・親会社名や日本語社名の補足。無ければ null）",
+  "ticker": "ティッカーシンボル",
+  "period": "例: 2026年度 第2四半期",
+  "announce_date": "例: 2026年7月23日（米国時間）",
+  "headline": "決算の要点を一文で表す見出し（15〜25字程度）",
+  "stats": [
+    {"label":"売上高","icon":"📈","value":"1,198","unit":"億ドル","yoy":"+24%","note":"市場予想1,147億ドルを上回る","color":"blue"},
+    {"label":"営業利益","icon":"💲","value":"...","unit":"...","yoy":"...","note":"営業利益率◯◯%など","color":"green"},
+    {"label":"純利益","icon":"🪙","value":"...","unit":"...","yoy":"...","note":"...","color":"orange"},
+    {"label":"EPS（1株当たり利益）","icon":"💰","value":"...","unit":"...","yoy":"...","note":"市場予想と比較 等","color":"purple"},
+    {"label":"営業キャッシュフロー","icon":"💵","value":"...","unit":"...","yoy":"...","note":"...","color":"teal"}
+  ],
+  "segments": [
+    {"name":"事業セグメント名","subtitle":"補足（例: 検索、YouTube、Google等。無ければ null）","value":"...","unit":"億ドル","yoy":"+15%","note":"1〜2個の短い一言（・区切りで最大2つ）"}
+  ],
+  "segments_footnote": "セグメント表の注記（例: ※売上高はセグメント間取引消去前の数値。無ければ null）",
+  "highlights": [
+    {"icon":"🤖","title":"ハイライト見出し（10〜16字）","bullets":["一言コメント1","一言コメント2"]}
+  ],
+  "ceo_comment": {"name":"CEO氏名＋役職（例: スンダー・ピチャイCEO）","text":"コメントの要旨を2〜4文程度で（原文の直接引用ではなく要約・言い換え）"},
+  "non_gaap": {
+    "title":"本業ベースの業績（評価益等を除く参考値）",
+    "bullets":["・純利益（除く特殊要因）：...","・EPS（除く特殊要因）：..."]
+  },
+  "outlook": {"title":"今後の見通し（会社予想）","bullets":["・設備投資(Capex)：...","・通期見通し：..."]},
+  "market_reaction": {"title":"市場の反応（時間外取引等）","bullets":["・決算発表後、株価は◯◯","・背景として..."]},
+  "summary": "決算全体を一言でまとめた文（20〜40字程度）",
+  "source": "出所（例: 企業公式発表資料）"
+}
+- stats は必ず1〜5件、判明した指標のみを含める。color は blue/green/orange/purple/teal のいずれか（5件なら全種類使うのが望ましい）
+- segments は0〜6件（セグメント情報が無い企業は空配列でよい）
+- highlights は0〜4件、各1〜3個のbulletsを推奨。icon は内容に合う絵文字を1つ
+- ceo_comment / non_gaap / outlook / market_reaction は、情報が調べられなかった場合は null にする（無理に作らない）
+- 投稿文・データともに、決算資料や記事の文章をそのまま引用しない。数値は事実として使ってよいが説明文は必ず言い換える
+
+# 出力ルール（最重要）
+検索・思考が終わったら、最後の返答は必ず以下のJSON形式のみで出力すること。前置き・説明・Markdownのコードフェンスは一切つけない。
+{"earnings": {...上記スキーマ...}, "drafts": ["案1の本文", "案2の本文", "案3の本文"]}
+`;
+
+document.getElementById('earningsGenBtn').addEventListener('click', async ()=>{
+  const btn = document.getElementById('earningsGenBtn');
+  const statusEl = document.getElementById('earningsStatus');
+  const postWrap = document.getElementById('earningsPostWrap');
+  const infoWrap = document.getElementById('earningsInfoWrap');
+  const company = document.getElementById('companyInput').value.trim();
+  if(!company){ statusEl.textContent = '企業名・銘柄名を入力してください。'; return; }
+
+  btn.disabled = true; btn.classList.add('pressed');
+  statusEl.textContent = '決算情報をWeb検索中…（30秒ほどかかる場合があります）';
+  statusEl.classList.add('loading');
+  postWrap.innerHTML = ''; infoWrap.innerHTML = '';
+
+  try{
+    const text = await callClaudeWithRetry({
+      system: EARNINGS_SYSTEM_PROMPT,
+      userMsg: `お題: ${company}`,
+      tools: [{type:'web_search_20250305', name:'web_search'}],
+      maxTokens: 4500
+    }, 1);
+    const parsed = extractJSON(text);
+    statusEl.textContent = ''; statusEl.classList.remove('loading');
+
+    if(parsed.drafts && parsed.drafts.length){
+      renderDraftCards(postWrap, parsed.drafts, '投稿文ドラフト — 3案', '決算');
+    }
+    if(parsed.earnings){
+      renderEarningsInfo(infoWrap, parsed.earnings);
+    }
+    if(!parsed.drafts && !parsed.earnings){
+      throw new Error('empty result');
+    }
+  }catch(err){
+    console.error(err);
+    statusEl.textContent = '生成に失敗しました： ' + err.message;
+    statusEl.classList.remove('loading');
+  }finally{
+    btn.disabled = false; btn.classList.remove('pressed');
+  }
+});
+
+const COLORS = {blue:'#2f6fb0', green:'#2e8b57', orange:'#e07b2a', purple:'#7a4fa3', teal:'#1f8a8c'};
+const COLOR_LIST = ['#2f6fb0', '#2e8b57', '#e07b2a', '#7a4fa3', '#1f8a8c'];
+
+function renderEarningsInfo(wrapEl, earnings){
+  wrapEl.innerHTML = '';
+  const sub = document.createElement('div');
+  sub.className = 'subpanel';
+  sub.innerHTML = `
+    <h3>決算まとめ画像</h3>
+    <div class="desc">数値・コメントはWeb検索結果をもとにAIが要約したものです。引用前に一次情報（企業公式発表資料等）をご確認ください。</div>
+    <canvas id="infoCanvas" width="1200" height="800"></canvas>
+    <div class="dl-row"><button class="btn-flat" id="infoDownloadBtn">PNGをダウンロード</button></div>
+    <div class="source-note"></div>
+  `;
+  wrapEl.appendChild(sub);
+  sub.querySelector('.source-note').textContent = earnings.source ? ('出所: ' + earnings.source + '（AIによる要約のため一次情報でのご確認を推奨）') : 'AIによる要約のため、一次情報（企業公式発表資料等）でのご確認を推奨します。';
+
+  drawInfographic(earnings).then(()=>{
+    document.getElementById('infoDownloadBtn').addEventListener('click', ()=>{
+      const canvas = document.getElementById('infoCanvas');
+      const link = document.createElement('a');
+      link.download = (earnings.company || 'earnings') + '-summary.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+  });
+}
+
+async function drawInfographic(e){
+  await document.fonts.load('900 30px "Zen Kaku Gothic New"');
+  await document.fonts.load('800 20px "Zen Kaku Gothic New"');
+  await document.fonts.load('700 20px "Oswald"');
+  await document.fonts.load('900 20px "Oswald"');
+
+  const canvas = document.getElementById('infoCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 1400;
+  const marginX = 34;
+  const colGap = 24;
+
+  const stats = e.stats || [];
+  const segments = e.segments || [];
+  const highlights = e.highlights || [];
+  const ceo = e.ceo_comment || null;
+  const nonGaap = e.non_gaap || null;
+  const outlook = e.outlook || null;
+  const marketReaction = e.market_reaction || null;
+
+  const F = {
+    logo: '900 36px "Zen Kaku Gothic New", sans-serif',
+    sub: '700 15px "Zen Kaku Gothic New", sans-serif',
+    title: '900 28px "Zen Kaku Gothic New", sans-serif',
+    headline: '700 16px "Zen Kaku Gothic New", sans-serif',
+    dateBox: '600 13px "Zen Kaku Gothic New", sans-serif',
+    statLabel: '700 15px "Zen Kaku Gothic New", sans-serif',
+    statIcon: '24px "Zen Kaku Gothic New", sans-serif',
+    statValue: '900 27px "Oswald", sans-serif',
+    statYoy: '600 13px "Zen Kaku Gothic New", sans-serif',
+    statNote: '700 12px "Zen Kaku Gothic New", sans-serif',
+    barTitle: '700 16px "Zen Kaku Gothic New", sans-serif',
+    segName: '700 17px "Zen Kaku Gothic New", sans-serif',
+    segSub: '500 11.5px "Zen Kaku Gothic New", sans-serif',
+    segVal: '800 23px "Oswald", sans-serif',
+    segYoy: '800 15px "Oswald", sans-serif',
+    segNote: '500 12.5px "Zen Kaku Gothic New", sans-serif',
+    hlTitle: '700 15.5px "Zen Kaku Gothic New", sans-serif',
+    hlBullet: '500 13.5px "Zen Kaku Gothic New", sans-serif',
+    ceoName: '700 13.5px "Zen Kaku Gothic New", sans-serif',
+    ceoText: '500 13.5px "Zen Kaku Gothic New", sans-serif',
+    miniHeader: '700 14.5px "Zen Kaku Gothic New", sans-serif',
+    miniBullet: '500 13px "Zen Kaku Gothic New", sans-serif',
+    summaryLabel: '700 13.5px "Zen Kaku Gothic New", sans-serif',
+    summaryText: '800 19px "Zen Kaku Gothic New", sans-serif',
+    footer: '500 11.5px "Zen Kaku Gothic New", sans-serif'
+  };
+
+  // ---- 計測用のオフスクリーンcanvas（本番canvasのfontをリセットさせないため） ----
+  const mctx = document.createElement('canvas').getContext('2d');
+  function wrapLinesChar(mc, text, maxWidth){
+    if(!text) return [];
+    const chars = String(text).split('');
+    const lines = [];
+    let line = '';
+    for(let i=0;i<chars.length;i++){
+      const test = line + chars[i];
+      if(mc.measureText(test).width > maxWidth && line !== ''){
+        lines.push(line);
+        line = chars[i];
+      } else {
+        line = test;
+      }
+    }
+    if(line) lines.push(line);
+    return lines;
+  }
+  function linesOf(text, font, maxWidth){
+    mctx.font = font;
+    return wrapLinesChar(mctx, text, maxWidth);
+  }
+  function truncateToWidth(text, font, maxWidth){
+    if(!text) return '';
+    mctx.font = font;
+    if(mctx.measureText(text).width <= maxWidth) return text;
+    let t = text;
+    while(t.length > 1 && mctx.measureText(t + '…').width > maxWidth){
+      t = t.slice(0, -1);
+    }
+    return t + '…';
+  }
+  function fitFont(text, baseFont, maxWidth, minSizePx){
+    const m = baseFont.match(/(\d+(?:\.\d+)?)px/);
+    let size = m ? parseFloat(m[1]) : 16;
+    let font = baseFont;
+    mctx.font = font;
+    while(mctx.measureText(text).width > maxWidth && size > minSizePx){
+      size -= 1;
+      font = baseFont.replace(/\d+(?:\.\d+)?px/, size + 'px');
+      mctx.font = font;
+    }
+    return font;
+  }
+  function drawLines(lines, font, x, y, lineHeight, color){
+    ctx.font = font;
+    if(color) ctx.fillStyle = color;
+    lines.forEach((l,i)=> ctx.fillText(l, x, y + i*lineHeight));
+    return y + lines.length*lineHeight;
+  }
+
+  /* =========================================================
+     1) 高さの事前計算
+  ========================================================= */
+  const headerH = 126;
+  const statsH = 218;
+  const sectionGap = 20;
+
+  const leftW = Math.round((W - marginX*2 - colGap) * 0.60);
+  const rightW = (W - marginX*2 - colGap) - leftW;
+
+  // --- 左カラム：事業別売上高テーブル ---
+  const segHeaderH = segments.length ? 40 : 0;
+  const segNameColW = 150;
+  const segValRight = 280;
+  const segValMaxW = segValRight - (16 + segNameColW) - 15;
+  const segYoyX = 300;
+  const segNoteX = 372;
+  const segNoteMaxW = leftW - segNoteX - 12;
+  const segRowHeights = segments.map(seg=>{
+    const noteLines = seg.note ? linesOf(seg.note, F.segNote, segNoteMaxW) : [];
+    const nameLineCount = 1 + (seg.subtitle ? 1 : 0);
+    const contentLines = Math.max(noteLines.length, nameLineCount, 1);
+    return Math.max(56, contentLines*17 + 28);
+  });
+  const segRowsH = segRowHeights.reduce((a,b)=>a+b,0);
+  const segFootLines = e.segments_footnote ? linesOf(e.segments_footnote, F.footer, leftW) : [];
+  const leftColH = segments.length ? (segHeaderH + segRowsH + (segFootLines.length ? segFootLines.length*15+8 : 0) + 8) : 0;
+
+  // --- 右カラム：ハイライト＋CEOコメント ---
+  const hlHeaderH = highlights.length ? 40 : 0;
+  let hlBodyH = 0;
+  const hlBulletLinesCache = [];
+  highlights.forEach(h=>{
+    let hh = 24;
+    const bl = (h.bullets||[]).map(b=>{
+      const lines = linesOf('・' + b, F.hlBullet, rightW - 36);
+      hh += 9 + lines.length*17;
+      return lines;
+    });
+    hlBulletLinesCache.push(bl);
+    hh += 12;
+    hlBodyH += hh;
+  });
+  const highlightsColH = highlights.length ? (hlHeaderH + hlBodyH + 6) : 0;
+
+  let ceoLines = [];
+  let ceoH = 0;
+  if(ceo && ceo.text){
+    ceoLines = linesOf(ceo.text, F.ceoText, rightW - 56);
+    ceoH = 40 + ceoLines.length*18 + 22;
+  }
+  const rightColH = highlightsColH + (ceoH ? ceoH + 14 : 0);
+  const sectionC_H = Math.max(leftColH, rightColH) + 12;
+
+  // --- 3列セクション：本業ベース／見通し／市場の反応 ---
+  const miniCols = [];
+  if(nonGaap) miniCols.push({type:'nonGaap', data:nonGaap, headerColor:'#5c584d'});
+  if(outlook) miniCols.push({type:'outlook', data:outlook, headerColor:'#c0392b'});
+  if(marketReaction) miniCols.push({type:'market', data:marketReaction, headerColor:'#1c3f73'});
+
+  const miniColW = miniCols.length ? Math.round((W - marginX*2 - colGap*(miniCols.length-1)) / miniCols.length) : 0;
+  const miniBulletCache = [];
+  let miniColH = 0;
+  miniCols.forEach(col=>{
+    let h = 58;
+    const bl = (col.data.bullets||[]).map(b=>{
+      const lines = linesOf(b, F.miniBullet, miniColW - 40);
+      h += lines.length*21 + 12;
+      return lines;
+    });
+    miniBulletCache.push(bl);
+    h += 20;
+    miniColH = Math.max(miniColH, h);
+  });
+  const sectionD_H = miniCols.length ? miniColH : 0;
+
+  // --- まとめバー（ヘッダー直後・コンパクトに） ---
+  const summaryLines = linesOf(e.summary || '', F.summaryText, W - marginX*2 - 170);
+  const summaryH = Math.max(56, 34 + summaryLines.length*22);
+
+  const footerH = 30;
+
+  const H = headerH + summaryH + sectionGap + statsH + sectionGap + sectionC_H + sectionGap +
+            (sectionD_H ? sectionD_H + sectionGap : 0) +
+            footerH + 16;
+
+  canvas.width = W;
+  canvas.height = H;
+
+  /* =========================================================
+     2) 描画
+  ========================================================= */
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = '#dfe3e8';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5,0.5,W-1,H-1);
+
+  // ---- ヘッダー ----
+  ctx.strokeStyle = '#e2e5ea';
+  ctx.beginPath(); ctx.moveTo(0, headerH); ctx.lineTo(W, headerH); ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#1c3f73';
+  ctx.font = F.logo;
+  ctx.fillText(e.company || '', marginX, 50);
+  if(e.company_sub){
+    ctx.font = F.sub;
+    ctx.fillStyle = '#5c584d';
+    ctx.fillText(e.company_sub, marginX, 74);
+  }
+
+  const titleX = marginX + 270;
+  const titleMaxW = W - titleX - 230;
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = F.title;
+  ctx.fillText([e.period, '決算まとめ'].filter(Boolean).join(' '), titleX, 46);
+  const headlineLines = linesOf(e.headline || '', F.headline, titleMaxW);
+  drawLines(headlineLines.slice(0,2), F.headline, titleX, 74, 20, '#1c3f73');
+
+  if(e.announce_date){
+    const boxW = 200, boxH = 48, bx = W - marginX - boxW, by = 16;
+    ctx.strokeStyle = '#c9cdd4'; ctx.lineWidth = 1;
+    ctx.strokeRect(bx, by, boxW, boxH);
+    ctx.fillStyle = '#333'; ctx.font = F.dateBox; ctx.textAlign = 'center';
+    const label = '発表日：' + e.announce_date;
+    const parts = linesOf(label, F.dateBox, boxW - 16);
+    parts.slice(0,2).forEach((l,i)=> ctx.fillText(l, bx+boxW/2, by+21+i*17));
+    ctx.textAlign = 'left';
+  }
+
+  let y = headerH;
+
+  // ---- まとめバー（コンパクト版） ----
+  ctx.fillStyle = '#fdf3e0';
+  ctx.fillRect(marginX, y, W - marginX*2, summaryH);
+  ctx.beginPath();
+  ctx.arc(marginX + 22, y + summaryH/2, 12, 0, Math.PI*2);
+  ctx.fillStyle = '#e8b93a';
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = '13px "Zen Kaku Gothic New", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('💡', marginX + 22, y + summaryH/2 + 5);
+  ctx.textAlign = 'left';
+
+  ctx.fillStyle = '#b98d2f';
+  ctx.font = F.summaryLabel;
+  ctx.fillText('一言まとめ', marginX + 44, y + 18);
+  drawLines(summaryLines, F.summaryText, marginX + 44, y + 38, 22, '#a8402e');
+  y += summaryH + sectionGap;
+
+  // ---- 主要指標カード ----
+  const statCount = Math.max(stats.length, 1);
+  const statW = (W - marginX*2) / statCount;
+  stats.forEach((s, i)=>{
+    const cx = marginX + statW*i + statW/2;
+    const color = COLORS[s.color] || COLOR_LIST[i % COLOR_LIST.length];
+    const cardTop = y;
+
+    ctx.fillStyle = '#333';
+    ctx.font = F.statLabel;
+    ctx.textAlign = 'center';
+    ctx.fillText(s.label || '', cx, cardTop + 22);
+
+    ctx.beginPath();
+    ctx.arc(cx, cardTop + 68, 36, 0, Math.PI*2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = F.statIcon;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(s.icon || '●', cx, cardTop + 69);
+    ctx.textBaseline = 'alphabetic';
+
+    ctx.font = F.statValue;
+    ctx.fillStyle = color;
+    const valueText = (s.value || '—') + (s.unit ? ' ' + s.unit : '');
+    ctx.fillText(valueText, cx, cardTop + 132);
+
+    ctx.font = F.statYoy;
+    ctx.fillStyle = '#555';
+    ctx.fillText(s.yoy ? '（前年同期比 ' + s.yoy + '）' : '', cx, cardTop + 154);
+
+    if(s.note){
+      const noteLines = linesOf(s.note, F.statNote, statW - 24);
+      const pillH = 24 + Math.max(0, noteLines.length-1)*15;
+      const pillW = statW - 24;
+      const pillX = cx - pillW/2;
+      const pillY = cardTop + 168;
+      ctx.fillStyle = color;
+      roundRect(ctx, pillX, pillY, pillW, pillH, pillH/2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = F.statNote;
+      noteLines.slice(0,2).forEach((l,li)=> ctx.fillText(l, cx, pillY + 16 + li*15));
+    }
+    ctx.textAlign = 'left';
+  });
+  y += statsH;
+
+  ctx.strokeStyle = '#e5e8ec';
+  ctx.beginPath(); ctx.moveTo(marginX, y); ctx.lineTo(W-marginX, y); ctx.stroke();
+  y += sectionGap;
+
+  const sectionCTop = y;
+  const leftX = marginX;
+  const rightX = marginX + leftW + colGap;
+
+  // ---- 左：事業別売上高 ----
+  if(segments.length){
+    let ly = sectionCTop;
+    ctx.fillStyle = '#1c3f73';
+    ctx.fillRect(leftX, ly, leftW, segHeaderH);
+    ctx.fillStyle = '#fff';
+    ctx.font = F.barTitle;
+    ctx.textAlign = 'left';
+    ctx.fillText('事業別 売上高（前年同期比）', leftX + 14, ly + segHeaderH/2 + 5);
+    ly += segHeaderH;
+
+    segments.forEach((seg, i)=>{
+      const rh = segRowHeights[i];
+      ctx.fillStyle = i % 2 === 0 ? '#f7f8fa' : '#ffffff';
+      ctx.fillRect(leftX, ly, leftW, rh);
+
+      ctx.fillStyle = '#222';
+      ctx.font = F.segName;
+      ctx.fillText(truncateToWidth(seg.name || '', F.segName, segNameColW), leftX + 16, ly + 22);
+      if(seg.subtitle){
+        ctx.font = F.segSub;
+        ctx.fillStyle = '#888';
+        ctx.fillText(truncateToWidth(seg.subtitle, F.segSub, segNameColW), leftX + 16, ly + 38);
+      }
+
+      ctx.textAlign = 'right';
+      const segVal = (seg.value || '—') + (seg.unit ? ' ' + seg.unit : '');
+      ctx.font = fitFont(segVal, F.segVal, segValMaxW, 13);
+      ctx.fillStyle = '#1c3f73';
+      ctx.fillText(segVal, leftX + segValRight, ly + rh/2 + 7);
+
+      if(seg.yoy){
+        const isDown = /^-/.test(seg.yoy) || /^▲/.test(seg.yoy);
+        ctx.fillStyle = isDown ? '#2e5f9e' : '#c0392b';
+        ctx.font = fitFont(seg.yoy, F.segYoy, segNoteX - segYoyX - 10, 11);
+        ctx.textAlign = 'left';
+        ctx.fillText(seg.yoy, leftX + segYoyX, ly + rh/2 + 6);
+      }
+      ctx.textAlign = 'left';
+
+      if(seg.note){
+        const noteLines = linesOf(seg.note, F.segNote, segNoteMaxW);
+        drawLines(noteLines, F.segNote, leftX + segNoteX, ly + rh/2 - (noteLines.length-1)*8 + 4, 16, '#666');
+      }
+
+      ly += rh;
+    });
+
+    if(segFootLines.length){
+      drawLines(segFootLines, F.footer, leftX, ly + 14, 15, '#999');
+    }
+  }
+
+  // ---- 右：決算のハイライト＋CEOコメント ----
+  if(highlights.length){
+    let ry = sectionCTop;
+    ctx.fillStyle = '#2e8b57';
+    ctx.fillRect(rightX, ry, rightW, hlHeaderH);
+    ctx.fillStyle = '#fff';
+    ctx.font = F.barTitle;
+    ctx.fillText('決算のハイライト', rightX + 14, ry + hlHeaderH/2 + 5);
+    ry += hlHeaderH;
+
+    highlights.forEach((h, hi)=>{
+      ctx.fillStyle = '#0f2a52';
+      ctx.font = F.hlTitle;
+      ctx.fillText((h.icon ? h.icon + ' ' : '● ') + (h.title || ''), rightX + 6, ry + 18);
+      ry += 24;
+      hlBulletLinesCache[hi].forEach(lines=>{
+        ry = drawLines(lines, F.hlBullet, rightX + 20, ry + 13, 17, '#444') - 4;
+      });
+      ry += 12;
+    });
+
+    if(ceo && ceo.text){
+      ry += 4;
+      const boxH = ceoH;
+      ctx.fillStyle = '#f4f2ec';
+      roundRect(ctx, rightX, ry, rightW, boxH, 8);
+      ctx.fill();
+      ctx.fillStyle = '#c9a227';
+      ctx.font = '700 26px Georgia, serif';
+      ctx.fillText('"', rightX + 14, ry + 30);
+
+      ctx.fillStyle = '#1c3f73';
+      ctx.font = F.ceoName;
+      ctx.fillText('CEOコメント' + (ceo.name ? '（' + ceo.name + '）' : ''), rightX + 14, ry + 20);
+
+      drawLines(ceoLines, F.ceoText, rightX + 30, ry + 40, 18, '#333');
+    }
+  }
+
+  y = sectionCTop + sectionC_H + sectionGap;
+
+  // ---- 3列セクション ----
+  if(miniCols.length){
+    miniCols.forEach((col, ci)=>{
+      const cx0 = marginX + ci*(miniColW + colGap);
+      ctx.fillStyle = col.headerColor;
+      ctx.fillRect(cx0, y, miniColW, 38);
+      ctx.fillStyle = '#fff';
+      ctx.font = F.miniHeader;
+      ctx.fillText(col.data.title || '', cx0 + 14, y + 25);
+
+      let cy = y + 56;
+      miniBulletCache[ci].forEach(lines=>{
+        cy = drawLines(lines, F.miniBullet, cx0 + 14, cy, 21, '#333') + 12;
+      });
+    });
+  }
+  if(sectionD_H) y += sectionD_H + sectionGap;
+
+  // ---- フッター ----
+  ctx.fillStyle = '#999';
+  ctx.font = F.footer;
+  ctx.fillText('※AIによるWeb検索結果の要約です。数値・内容は一次情報でご確認ください。', marginX, H - 14);
+  if(e.source || e.ticker){
+    ctx.textAlign = 'right';
+    ctx.fillText([e.ticker, e.source ? '出所：' + e.source : ''].filter(Boolean).join('　'), W - marginX, H - 14);
+    ctx.textAlign = 'left';
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+
+
+</script>
+</body>
+</html>
