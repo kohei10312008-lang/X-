@@ -1,5 +1,5 @@
 /* 投稿生成デスク Service Worker */
-const CACHE = 'X--pwa-v1';
+const CACHE = 'X--pwa-v2';
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
